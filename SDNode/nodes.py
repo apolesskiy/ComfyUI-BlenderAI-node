@@ -1,4 +1,5 @@
 from __future__ import annotations
+import hashlib
 import bpy
 import os
 import json
@@ -1893,6 +1894,12 @@ class NodeParser:
             if stype == "":
                 continue
 
+            # Fix #182 
+            stype_short = stype
+            if len(stype) >= 64:
+                # Hash instead of UUID for stability across loads.
+                stype_short = hashlib.md5(stype.encode("utf-8")).hexdigest()
+
             def draw(self, context, layout, node: NodeBase, text):
                 if not node.is_registered_node_type():
                     return
@@ -1911,11 +1918,11 @@ class NodeParser:
                 },
                 "draw_color_simple_": rand_color
             }
-            SocketDesc = type(stype, (SocketBase,), fields)
+            SocketDesc = type(stype_short, (SocketBase,), fields)
             socket_clss.append(SocketDesc)
             fields = {
-                "bl_idname": f"{stype}Interface",
-                "bl_socket_idname": stype,
+                "bl_idname": f"{stype_short}Interface",
+                "bl_socket_idname": stype_short,
                 "bl_label": stype,
                 "draw_color": lambda s, c: s.color,
                 "draw": lambda s, c, l: l.label(text=s.bl_label),
@@ -1927,7 +1934,7 @@ class NodeParser:
             }
             base = getattr(bpy.types, "NodeSocketInterface",
                            getattr(bpy.types, "NodeTreeInterfaceSocket", None))
-            InterfaceDesc = type(f"{stype}Interface", (base,), fields)
+            InterfaceDesc = type(f"{stype_short}Interface", (base,), fields)
             socket_clss.append(InterfaceDesc)
         return socket_clss
 
