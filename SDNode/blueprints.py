@@ -203,22 +203,33 @@ class BluePrintBase:
         # 多行文本处理
         md = self.get_meta(prop)
         if md and md[0] == "STRING" and len(md) > 1 and isinstance(md[1], dict) and md[1].get("multiline",):
-            width = int(self.width) // 7
-            lines = textwrap.wrap(text=str(s.getattr(self, prop)), width=width)
-            for line in lines:
-                layout.label(text=line, text_ctxt=self.get_ctxt())
-            row = draw_prop_with_link(layout, self, prop, swsock, swdisp)
+            if hasattr(layout, "prop_textbox"):
+                # Blender 5.2+: native wrapping/scrollable multi-line editor.
+                # Shift+Enter for newlines; resizes with node width.
+                layout.prop_textbox(self, prop, text="", text_ctxt=self.get_ctxt())
+                row = draw_prop_with_link(layout, self, prop, swsock, swdisp)
+                row.operator("sdn.paste_clipboard_to_mlt", text="", icon="PASTEDOWN").socket_name = prop
+            else:
+                # Blender 5.1 and earlier: no native multi-line widget exists.
+                # Show wrapped read-only preview + clipboard paste; editing happens via N-panel tag tools or paste.
+                width = int(self.width) // 7
+                lines = textwrap.wrap(text=str(s.getattr(self, prop)), width=width)
+                for line in lines:
+                    layout.label(text=line, text_ctxt=self.get_ctxt())
+                row = draw_prop_with_link(layout, self, prop, swsock, swdisp)
+                row.operator("sdn.paste_clipboard_to_mlt", text="", icon="PASTEDOWN").socket_name = prop
+            if not swdisp:
+                return True
+            # N-panel: SD tag editor (opt-in via OPTIONS button)
             stat = self.mlt_stats.get(prop)
             enable = bool(stat and stat.enable)
-            op = row.operator("sdn.adv_text_edit", text="", icon="TEXT", depress=enable)
+            op = row.operator("sdn.adv_text_edit", text="", icon="OPTIONS", depress=enable)
             op.prop = prop
             op.action = "SwitchAdvText"
-            row.operator("sdn.paste_clipboard_to_mlt", text="", icon="PASTEDOWN").socket_name = prop
             if enable:
                 box = layout.box()
                 col = box.column()
                 mgr = bpy.context.window_manager
-                col.prop(self, prop, text="")
                 col.prop(stat, "addtext", icon="ADD", text="")
                 col.template_list("MLTWords_UL_UIList", prop, mgr, "mlt_words", mgr, "mlt_words_index")
                 col.prop(bpy.context.scene.sdn, "search_tag", icon="VIEWZOOM", text="")
