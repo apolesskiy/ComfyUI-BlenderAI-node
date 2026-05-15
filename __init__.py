@@ -36,7 +36,7 @@ import bpy
 import sys
 from addon_utils import disable
 from .SDNode import rtnode_reg, rtnode_unreg, TaskManager
-from .MultiLineText import EnableMLT, PasteClipboardToMLT
+from .MultiLineText import PasteClipboardToMLT
 
 from .utils import Icon, FSWatcher, ScopeTimer, meta_info
 from .timer import timer_reg, timer_unreg
@@ -75,7 +75,6 @@ clss = [
     Image_Set_Channel_Packed,
     Open_Log_Window,
     CleanVRam,
-    EnableMLT,
     PasteClipboardToMLT,
 ]
 

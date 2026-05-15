@@ -208,19 +208,17 @@ class BluePrintBase:
             for line in lines:
                 layout.label(text=line, text_ctxt=self.get_ctxt())
             row = draw_prop_with_link(layout, self, prop, swsock, swdisp)
-            row.operator("sdn.enable_mlt", text="", icon="TEXT")
-            op = row.operator("sdn.paste_clipboard_to_mlt", text="", icon="PASTEDOWN").socket_name = prop
-            if not swdisp:
-                return True
             stat = self.mlt_stats.get(prop)
             enable = bool(stat and stat.enable)
-            op = row.operator("sdn.adv_text_edit", text="", icon="OPTIONS", depress=enable)
+            op = row.operator("sdn.adv_text_edit", text="", icon="TEXT", depress=enable)
             op.prop = prop
             op.action = "SwitchAdvText"
+            row.operator("sdn.paste_clipboard_to_mlt", text="", icon="PASTEDOWN").socket_name = prop
             if enable:
                 box = layout.box()
                 col = box.column()
                 mgr = bpy.context.window_manager
+                col.prop(self, prop, text="")
                 col.prop(stat, "addtext", icon="ADD", text="")
                 col.template_list("MLTWords_UL_UIList", prop, mgr, "mlt_words", mgr, "mlt_words_index")
                 col.prop(bpy.context.scene.sdn, "search_tag", icon="VIEWZOOM", text="")
